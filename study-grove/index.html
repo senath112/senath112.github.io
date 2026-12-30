@@ -151,9 +151,29 @@ main{gap:clamp(66px,10svh,160px);padding-bottom:clamp(25px,4.8svh,70px)}
 .join .chip .avatar{width:45px}
 .join p{color:var(--dim)}
 @media(max-width:580px){.sync{font-size:.81rem;margin:13px 5px 0;padding-top:10px}.sync button{font-size:.83rem;white-space:nowrap}.circle{padding-bottom:12px}main{gap:clamp(100px,16svh,180px)}}
+body.locked :is(nav,.profileBox,main){display:none}
+body.locked .bar{display:flex;height:76px;justify-content:center}
+body:not(.locked) #welcome{display:none}
+#welcome{min-height:calc(100svh - 76px);background:#b3e0ed url('./grove.webp') center/cover;display:grid;place-items:center;padding:32px 14px}
+.card{background:#fffdf6fa;box-shadow:0 8px 45px #16351e33;border:1px solid white;border-radius:30px;width:min(455px,100%);padding:36px 32px;gap:0}
+.card h1{justify-content:center;font-size:2.15rem}
+.card>p:not(.error){text-align:center;color:var(--dim);margin:8px 0 22px}
+#choices{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:23px}
+#choices button{display:flex;flex-direction:column;gap:8px;padding:12px 2px 10px;font-size:1rem;border-radius:20px;border:2px solid transparent}
+#choices button:hover{background:#efefdf}
+#choices [aria-pressed=true]{border-color:#447457;background:#eaf1e0}
+#choices .avatar{width:clamp(57px,17vw,82px)}
+.codebox{display:flex;align-items:center;position:relative;margin-top:6px}
+#code{padding-right:68px;font-size:1rem;font-family:inherit;height:51px}
+#reveal{position:absolute;right:8px;padding:8px;color:#446347;font-size:.9rem}
+#enter{margin-top:22px}
+#profiles button{min-height:42px}
+#profiles button:disabled{opacity:.7}
+#problem{text-align:left}
+@media(max-width:480px){.card{padding:27px 16px}.card h1{font-size:1.9rem}.card>p:not(.error){font-size:.92rem}#choices button{font-size:.93rem}body.locked .bar{height:65px}#welcome{min-height:calc(100svh - 65px)}}
 </style>
 </head>
-<body>
+<body class="locked">
 <header><div class="bar">
 <div class="brand">
 <svg viewBox="0 0 64 54" width="53" height="46" aria-hidden="true">
@@ -168,10 +188,29 @@ main{gap:clamp(66px,10svh,160px);padding-bottom:clamp(25px,4.8svh,70px)}
 <nav aria-label="Main">
 <button data-do="room" class="active" aria-current="page"><i data-icon="Timer"></i>Study room</button>
 <button data-do="history"><i data-icon="History"></i>History</button>
-<button data-do="chat"><i data-icon="MessageCircle"></i>Chat<span id="badge">Offline</span></button>
+<button data-do="chat"><i data-icon="MessageCircle"></i>Chat<span id="badge">15 min</span></button>
 </nav>
 <div class="profileBox"><button class="profile" id="user" aria-haspopup="true" aria-expanded="false" data-do="profiles"></button><div id="profiles" hidden></div></div>
 </div></header>
+<section id="welcome" aria-labelledby="hello">
+  <form id="login" class="card" method="post">
+    <h1 id="hello">Welcome back</h1>
+    <p>Choose your profile to enter the study room.</p>
+    <div id="choices" role="group" aria-label="Choose your profile">
+      <button type="button" data-profile="0" aria-pressed="true"><span class="avatar p0"></span>Senath</button>
+      <button type="button" data-profile="1" aria-pressed="false"><span class="avatar p1"></span>Ushan</button>
+      <button type="button" data-profile="2" aria-pressed="false"><span class="avatar p2"></span>Amashi</button>
+    </div>
+    <label for="code">Access code</label>
+    <div class="codebox">
+      <input id="code" type="password" autocomplete="current-password" spellcheck="false" autocapitalize="characters" placeholder="Enter your code" required>
+      <button type="button" id="reveal" aria-label="Show access code">Show</button>
+    </div>
+    <p id="problem" class="error" role="alert"></p>
+    <button id="enter" class="primary" disabled>Connecting…</button>
+    <noscript>Enable JavaScript to sign in.</noscript>
+  </form>
+</section>
 <main>
 <section class="focus" aria-label="Focus timer">
 <div id="date"></div>
@@ -181,21 +220,17 @@ main{gap:clamp(66px,10svh,160px);padding-bottom:clamp(25px,4.8svh,70px)}
 <section class="circle" aria-labelledby="circle-title">
 <div class="circle-head"><h1 id="circle-title"><svg width="32" height="32" viewBox="0 0 38 38" aria-hidden="true"><g stroke="#426641" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M17 23Q4 24 3 10q15-1 14 13Z" fill="#99bf61"/><path d="M20 18Q20 4 36 4q-2 15-16 14Z" fill="#659946"/><path d="M19 34q-1-13-9-18m9 13q0-12 10-19M8 34q9-5 22 0" fill="none"/></g></svg>Our study circle</h1>
 <div class="period"><button aria-pressed="true" data-do="today">Today</button><button aria-pressed="false" data-do="week">This week</button></div></div>
-<div id="people"></div>
-<div class="sync"><span id="status">Saved in this browser</span><button data-do="share" id="share"><i data-icon="BookOpen"></i><span id="shareLabel">Back up log</span></button></div>
+<div id="people"></div><div class="sync"><span id="status" role="status">Connecting…</span><button data-do="share" id="share"><i data-icon="BookOpen"></i>Back up log</button></div>
 </section>
 </main>
 <div role="status" id="notice" hidden></div>
 <dialog id="panel" aria-labelledby="title"><div class="panel-body" id="body"></div></dialog>
 <script>const icons={"Timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","History":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","MessagesSquare":"<path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\"/><path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","Sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","Plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","Pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","Trash2":"<path d=\"M10 11v6\"/><path d=\"M14 11v6\"/><path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\"/><path d=\"M3 6h18\"/><path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\"/>","Send":"<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/><path d=\"m21.854 2.147-10.94 10.939\"/>","Pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","CalendarDays":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/>","NotebookPen":"<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\"/><path d=\"M2 6h4\"/><path d=\"M2 10h4\"/><path d=\"M2 14h4\"/><path d=\"M2 18h4\"/><path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\"/>","Leaf":"<path d=\"M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z\"/><path d=\"M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12\"/>","Clock3":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>","Coffee":"<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>","Sprout":"<path d=\"M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3\"/><path d=\"M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4\"/><path d=\"M5 21h14\"/>","BookOpen":"<path d=\"M12 7v14\"/><path d=\"M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z\"/>","TextAlignStart":"<path d=\"M21 5H3\"/><path d=\"M15 12H3\"/><path d=\"M17 19H3\"/>","ChevronLeft":"<path d=\"m15 18-6-6 6-6\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","MessageCircle":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","MoreHorizontal":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","UsersRound":"<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","ArrowUpRight":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","Hourglass":"<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>"};
-const bookKey='study-grove.browser.v1';
-
 const $=s=>document.querySelector(s), names=['Senath','Ushan','Amashi'];
 const panel=$('#panel'), body=$('#body'), mem={};
 const storage={get(k){try{return localStorage.getItem(k)??mem[k]}catch{return mem[k]}},set(k,v){mem[k]=v;try{localStorage.setItem(k,v)}catch{}}};
-let person=Number(storage.get(bookKey+'.person'))||0;
-if(!names[person])person=0;
-let week=false, current='', data=null, shift=0, noticeTimeout,  historyDay='', filter=-1, rows=[], sequence=0,loading=false;
+let person=-1;
+let week=false, current='', data=null, shift=0, noticeTimeout, chatPhase='', historyDay='', filter=-1, rows=[], sequence=0,loading=false;
 function ico(key,size=20,fill=false){return '<svg aria-hidden="true" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icons[key]+'</svg>'}
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML=ico(el.dataset.icon));
 const esc=v=>String(v).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'","&#39;");
@@ -207,10 +242,10 @@ const dayOf=ms=>new Date(ms+19800000).toISOString().slice(0,10);
 const today=()=>data?.today||dayOf(now());
 const timeStr=ms=>new Date(ms).toLocaleTimeString('en-US',{timeZone:'Asia/Colombo',hour:'numeric',minute:'2-digit'});
 const dateStr=day=>new Date(day).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',timeZone:'UTC'});
-const key=()=>bookKey+'.timer.'+person;
+const key=()=>'study-grove.browser.v1.timer.'+person;
 const id=()=>crypto.randomUUID();
 function timerState(){try{return JSON.parse(storage.get(key()))||{ms:0}}catch{return {ms:0}}}
-let timer=timerState();
+let timer={ms:0};
 const elapsed=()=>Math.min(86400000,timer.ms+(timer.start?Math.max(0,Date.now()-timer.start):0));
 function setTimer(t){timer=t;storage.set(key(),JSON.stringify(t));renderTimer()}
 function renderTimer(){
@@ -228,12 +263,18 @@ function tick(){
     $('#timer').dataset.stamp=stamp.join(':');
     document.title=(timer.start?stamp.join(':')+' · ':'')+'Study Grove';
   }
-
-
+  const remaining=Math.max(0,Math.ceil(((data?.until||0)-now())/1000));
+  const label=remaining?pad(Math.floor(remaining/60))+':'+pad(remaining%60):data?.until?'Closed':'15 min';
+  $('#badge').textContent=label;$('#badge').classList.toggle('live',!!remaining);
+  if(current==='chat'&&data){
+    const next=remaining?'live':data.until?'closed':'ready';
+    if(next!==chatPhase)showChat();
+    if($('#count'))$('#count').textContent=label;
+  }
 }
 function profile(){
   $('#user').innerHTML=avatar(person)+names[person]+ico('ChevronDown',17);
-  $('#profiles').innerHTML='<p>Switch profile</p>'+names.map((name,i)=>'<button data-do="switch" data-i="'+i+'">'+avatar(i)+name+(person===i?ico('Check',18):'')+'</button>').join('');
+  $('#profiles').innerHTML='<p>Signed in as '+names[person]+'</p><button data-do="change">Change access code</button>'+(legacy().length?'<button data-do="import">Import earlier entries</button>':'')+'<button data-do="logout">Sign out</button>';
   timer=timerState();renderTimer();cards();
 }
 function cards(){
@@ -252,100 +293,21 @@ function toast(msg,permanent=false){
   clearTimeout(noticeTimeout);$('#notice').textContent=msg;$('#notice').hidden=false;
   if(!permanent)noticeTimeout=setTimeout(()=>$('#notice').hidden=true,3100);
 }
-// The Pages build keeps the circle on this device. No entries go to GitHub.
-function getBook(){
-  const raw=localStorage.getItem(bookKey);
-  return raw?JSON.parse(raw):{sessions:[],chat:null};
-}
-function commitBook(b){
-  localStorage.setItem(bookKey,JSON.stringify(b));
-}
-function daily(b,t){
-  const today=dayOf(t);
-
-  return {today,reset:Date.parse(today)+86400000-19800000};
-}
-function snapshot(b,t){
-  const {today,reset}=daily(b,t);
-  const start=dayOf(t-6*86400000),totals=new Map();
-  for(const s of b.sessions){
-    if(s.deleted||s.day<start||s.day>today)continue;
-    const k=s.day+'-'+s.person;
-    const stat=totals.get(k)||{day:s.day,person:s.person,seconds:0,n:0};
-    stat.n++;stat.seconds+=s.seconds;totals.set(k,stat);
-  }
-  return {now:t,today,reset,study:[...totals.values()],until:0,messages:[]};
-}
-function writeRecord(b,p,t){
-  const {today}=daily(b,t);
-  const {action,day,person,id,seconds,subject}=p;
-  if(![0,1,2].includes(person))throw Error('Select a profile.');
-  const old=b.sessions.find(s=>s.id===id);
-  if(action==='add'&&old)return;
-  if(action!=='add'&&(!old||old.deleted||old.person!==person))throw Error('This session is no longer available.');
-  const updated=Math.max(t,(old?.updated||0)+1);
-  if(action==='delete'){
-    Object.assign(old,{subject:'',seconds:0,deleted:true,updated});
-    return;
-  }
-  if(!/^20\d\d-\d\d-\d\d$/.test(day)||day>today||!Number.isFinite(Date.parse(day))||new Date(day).toISOString().slice(0,10)!==day)throw Error('Choose a valid date.');
-  if(!Number.isInteger(seconds)||seconds<1||seconds>86400||subject.length>60)throw Error('Check your study time and subject.');
-  const total=b.sessions.reduce((a,s)=>a+(s.day===day&&!s.deleted&&s.id!==id&&s.person===person?s.seconds:0),seconds);
-  if(total>86400)throw Error('The total for this day would exceed 24 hours.');
-  const row={id,day,person,subject:subject.trim(),seconds,created:old?.created??t,updated};
-  if(old)Object.assign(old,row);else b.sessions.push(row);
-}
-const serializeWrite=fn=>navigator.locks?navigator.locks.request(bookKey,fn):Promise.resolve().then(fn);
-async function request(path,payload){
-  if(payload){
-    const selected=person;
-    await serializeWrite(()=>{
-      const b=getBook();
-      writeRecord(b,{...payload,person:selected},Date.now());
-      commitBook(b);
-
-    });
-    return {ok:true};
-  }
-  const book=getBook();
-  if(path.startsWith('history?')){
-    const day=path.split('=')[1];
-    return {day,rows:book.sessions.filter(s=>!s.deleted&&s.day===day).sort((a,b)=>b.created-a.created)};
-  }
-  return snapshot(book,Date.now());
-}
-
-let refreshSeq=0,disconnected=false;
-async function refresh(){
-  const seq=++refreshSeq;
-  try{
-    const before=Date.now(), value=await request('room');
-    if(seq!==refreshSeq)return;
-    const prev=data;
-    data=value;shift=value.now-(before+Date.now())/2;
-    if(disconnected){$('#notice').hidden=true;disconnected=false}
-    if(!prev||prev.today!==value.today||JSON.stringify(prev.study)!==JSON.stringify(value.study))cards();
-
-    tick();
-
-    
-  }catch(e){if(seq!==refreshSeq)return;disconnected=true;toast('Browser storage unavailable. Allow site data to save sessions.',true)}
-}
 function openPanel(type,title,content,wide=false){
   current=type;panel.classList.toggle('wide',wide);
   body.innerHTML='<div class="spread panel-title"><h2 id="title">'+title+'</h2><button class="iconBtn" data-do="close" aria-label="Close">'+ico('X',22)+'</button></div>'+content+'<p role="alert" class="error"></p>';
   if(!panel.open)panel.showModal();
   panel.scrollTop=0;
 }
-function closePanel(){current='';;panel.close()}
-panel.oncancel=()=>{current='';};
+function closePanel(){current='';chatPhase='';panel.close()}
+panel.oncancel=()=>{current='';chatPhase=''};
 panel.addEventListener('click',e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePanel()}});
 function error(msg){if(panel.open&&$('.error'))$('.error').textContent=msg;else toast(msg)}
 async function mutate(payload,done){
   if(loading)return;
   loading=true;const buttons=body.querySelectorAll('button:not([data-do=close])');buttons.forEach(b=>b.disabled=true);
   const view=current;
-  try{await request('room',payload);if(current===view||!panel.open)done();await refresh()}
+  try{await request('room',payload);if(person>=0&&(current===view||!panel.open))done();await refresh()}
   catch(e){error(e.message);refresh()}
   finally{loading=false;buttons.forEach(b=>b.disabled=false)}
 }
@@ -386,18 +348,43 @@ function renderHistory(){
   $('#sum').textContent='Total · '+dur(shown.reduce((a,r)=>a+r.seconds,0),true);
   $('#list').innerHTML=shown.length?'<div class="historyList">'+shown.map(r=>'<div class="entry">'+avatar(r.person)+'<div class="words"><strong>'+names[r.person]+'</strong><div class="sub">'+esc(r.subject||'Study session')+'</div></div><strong>'+dur(r.seconds,true)+'</strong>'+(r.person===person?'<button data-do="edit" data-id="'+r.id+'" class="iconBtn" aria-label="Edit session">'+ico('Pencil',17)+'</button><button data-do="del" data-id="'+r.id+'" class="iconBtn red" aria-label="Delete session">'+ico('Trash2',17)+'</button>':'')+'</div>').join('')+'</div>':'<div class="empty">'+ico('BookOpen',36)+'No sessions logged for this day.</div>';
 }
+function showChat(){
+  if(!data){openPanel('chat','Daily chat','<p>Connecting to the study room…</p>');return}
+  chatPhase=!data.until?'ready':data.until>now()?'live':'closed';
+  if(chatPhase==='ready'){
+    const minutes=Math.min(15,Math.floor((data.reset-now())/60000));
+    openPanel('chat','Daily chat','<div class="empty">'+ico('Coffee',50)+'<h2>Take a study break</h2><p>Start one shared 15-minute chat for all three friends. The clock keeps running when you leave.</p><button data-do="open" class="primary">'+ico('MessageCircle')+'Start chat</button><div class="sub">'+(minutes<15?'Less than 15 minutes remain before midnight. ':'')+'Resets at midnight in Sri Lanka.</div></div>');return
+  }
+  const live=chatPhase==='live';
+  openPanel('chat','Daily chat','<div class="spread"><span class="sub">'+(live?'Started by '+names[data.opener]:'Chat reopens at midnight in Sri Lanka.')+'</span><span id="count">'+$('#badge').textContent+'</span></div><div id="messages" role="log"></div>'+(live?'<form id="composer"><input aria-label="Message" maxlength="400" autocomplete="off" placeholder="Message as '+names[person]+'…" required><button class="primary" aria-label="Send">'+ico('Send')+'</button></form>':''),true);
+  renderMessages();
+  if(live)$('#composer').onsubmit=e=>{
+    e.preventDefault();
+    const el=$('#composer input'),body=el.value.trim();if(!body)return;
+    mutate({action:'send',body,day:data.today,id:id()},()=>{if(el.value.trim()===body)el.value='';el.focus()});
+  }
+}
+function renderMessages(){
+  const box=$('#messages');if(!box)return;
+  const scroll=box.scrollHeight-box.scrollTop-box.clientHeight<65||data.messages.at(-1)?.person===person;
+  box.innerHTML=data.messages.map(m=>'<div class="msg '+(m.person===person?'mine':'')+'">'+avatar(m.person)+'<div class="bubble"><small>'+names[m.person]+' · '+timeStr(m.sent)+'</small>'+esc(m.body)+'</div></div>').join('')||'<div class="empty">'+ico('MessagesSquare',34)+(chatPhase==='live'?'Say hello to your friends.':'No messages today.')+'</div>';
+  if(scroll)box.scrollTop=box.scrollHeight;
+}
 function menu(show){$('#profiles').hidden=!show;$('#user').setAttribute('aria-expanded',show)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false)});
 document.addEventListener('click',e=>{
   const btn=e.target.closest('button[data-do]'),op=btn?.dataset.do;
   if(op!=='profiles')menu(false);
-  if(!op||btn.disabled)return;
+  if(!op||btn.disabled||person<0)return;
   const i=Number(btn.dataset.i),entry=rows.find(r=>r.id===btn.dataset.id);
   switch(op){
     case 'profiles':menu($('#profiles').hidden);break;
-    case 'switch':person=i;storage.set(bookKey+'.person',String(i));profile();break;
+    case 'logout':logout();break;
+    case 'change':changeCode();break;
+    case 'import':importLog();break;
+    case 'share':shareDialog();break;
     case 'today':case 'week':week=op==='week';cards();refresh();break;
-    case 'share':shareDialog();break;case 'room':case 'close':closePanel();break;
+    case 'room':case 'close':closePanel();break;
     case 'start':if(elapsed()>=86400000){toast('Finish your 24-hour session first.');break}setTimer({...timer,start:Date.now(),day:timer.day||today(),id:timer.id||id()});break;
     case 'pause':setTimer({...timer,ms:elapsed(),start:null});break;
     case 'reset':openPanel('reset','Reset timer?','<p>This will discard your unsaved time.</p><br><div class="row"><button data-do="close" class="plain">Cancel</button><button class="primary red" data-do="discard">Reset timer</button></div>');break;
@@ -413,30 +400,208 @@ document.addEventListener('click',e=>{
     case 'del':openPanel('delete','Delete session?','<p>Remove '+dur(entry.seconds,true)+' from '+names[person]+'’s study history?</p><br><div class="row"><button class="plain" data-do="back">Cancel</button><button class="primary red" data-do="confirm" data-id="'+entry.id+'">Delete</button></div>');break;
     case 'back':historyView(filter,historyDay);break;
     case 'confirm':mutate({action:'delete',id:entry.id},()=>historyView(filter,historyDay));break;
-    case 'chat':sharingInfo();break;
-
+    case 'chat':showChat();refresh();break;
+    case 'open':mutate({action:'open',day:data.today},()=>{});break;
   }
 });
-window.addEventListener('storage',e=>{if(e.key===bookKey){refresh();if(current==='history')readDay()}if(e.key===key()){timer=timerState();renderTimer()}});
+window.addEventListener('storage',e=>{if(e.key===key()){timer=timerState();renderTimer()}});
 window.addEventListener('online',refresh);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();refresh()}});
-profile();refresh();setInterval(tick,500);
-async function poll(){if(!document.hidden)await refresh();setTimeout(poll,30000)}
-setTimeout(poll,6000);
+document.addEventListener('visibilitychange',()=>{if(person>=0&&!document.hidden){tick();refresh()}});
 
-function sharingInfo(){
-  openPanel('sharing','Study circle','<div class="join"><p>Your study log is saved in this browser. Friends on other devices can’t see your entries yet.</p><p>Shared totals and the daily 15-minute chat will be available after Firebase is connected.</p><button class="primary" data-do="close">Got it</button></div>');
+// Firebase web identifiers are public. The database rules enforce membership and ownership.
+const config={
+  apiKey:"AIzaSyCNbDSeUaZ_lef2daVokz5D9Ku8lwuFrDo",
+  authDomain:"studygrove-5f373.firebaseapp.com",
+  databaseURL:"https://studygrove-5f373-default-rtdb.firebaseio.com",
+  projectId:"studygrove-5f373",
+  appId:"1:53285496536:web:e98f6433e2a4e42a4e59ad",
+  storageBucket:"studygrove-5f373.firebasestorage.app",
+  messagingSenderId:"53285496536"
+};
+const members=['7eFM5UMs0fYJdxRHpjFlD4RXO6G3','XXoNEj2pgthueq9EE8Ulnh71YNr2','1csz8iySn4MPlwN2rYJZHb88Hbm1'];
+const sdkRoot='https://www.gstatic.com/firebasejs/11.10.0/';
+const login=$('#login'),code=$('#code'),enter=$('#enter'),msg=$('#problem');
+let auth,db,A,D,selected=0,connected=false,records=[],windowInfo=null,posts=[],ready=false,signing=false,live=false;
+const alias=i=>names[i].toLowerCase()+'@login.studygrove.invalid';
+const clean=x=>x.trim().replace(/[\s-]/g,'').toUpperCase();
+const path=s=>D.ref(db,'grove/'+s);
+const hasAccess=()=>person>=0 && auth?.currentUser?.uid===members[person];
+const choices=Array.from(document.querySelectorAll('[data-profile]'));
+function choose(i){
+  selected=i;
+  choices.forEach((el,j)=>el.setAttribute('aria-pressed',String(j===i)));
+  msg.textContent='';code.value='';code.focus();
 }
-function shareDialog(){
-  openPanel('export','Back up your study log','<div class="join"><p>Download a copy of the sessions saved in this browser for all three profiles. Clearing site data will erase the browser copy.</p><button class="primary" id="exportFile">Download log</button></div>');
-  $('#exportFile').onclick=()=>{
+choices.forEach((el,i)=>el.onclick=()=>choose(i));
+$('#reveal').onclick=()=>{
+  const visible=code.type==='password';
+  code.type=visible?'text':'password';
+  $('#reveal').textContent=visible?'Hide':'Show';
+  $('#reveal').setAttribute('aria-label',visible?'Hide access code':'Show access code');
+};
+function busy(value){
+  signing=value;enter.disabled=value;code.disabled=value;
+  for(const el of choices)el.disabled=value;
+  enter.textContent=value?'Signing in…':'Sign in';
+}
+function authError(e){
+  if(e.code==='auth/too-many-requests')return 'Too many attempts. Please wait a while and try again.';
+  if(e.code==='auth/network-request-failed')return 'Could not connect. Check your internet connection.';
+  if(e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'||e.code==='auth/user-not-found')return 'Check the selected name and access code.';
+  if(e.code==='auth/requires-recent-login')return 'Sign out, then sign in again before changing the code.';
+  return 'Could not sign in. Please try again.';
+}
+login.onsubmit=async e=>{
+  e.preventDefault();if(!auth||signing)return;
+  const pass=clean(code.value);
+  if(!pass){msg.textContent='Enter your access code.';return}
+  busy(true);msg.textContent='';
+  try{
+    const {user}=await A.signInWithEmailAndPassword(auth,alias(selected),pass);
+    if(user.uid!==members[selected]){await A.signOut(auth);throw Error('Unknown member')}
+    code.value='';await startRoom(user);
+  }catch(e){busy(false);msg.textContent=authError(e);code.focus()}
+};
+async function logout(){
+  if(loading){toast('Wait for the current save to finish.');return}
+  document.body.classList.add('locked');closePanel();
+  try{await A.signOut(auth)}finally{location.reload()}
+}
+function changeCode(){
+  openPanel('change','Change access code','<form id="changeForm"><label>Current code<input type="password" autocomplete="current-password" required></label><label>New code<input type="password" autocomplete="new-password" required></label><p class="sub">Use 12 or more letters and numbers. Spaces, hyphens and capitalisation are ignored.</p><label>Repeat new code<input type="password" autocomplete="new-password" required></label><button class="primary">Save code</button></form>');
+  $('#changeForm').onsubmit=async e=>{
+    e.preventDefault();const form=e.currentTarget;
+    const [prior,next,repeat]=Array.from(form.querySelectorAll('input'),field=>clean(field.value));
+    if(!/^[A-Z0-9]{12,64}$/.test(next)||!/[A-Z]/.test(next)||!/[0-9]/.test(next))return error('Use 12–64 characters with both letters and numbers.');
+    if(next!==repeat||next===prior)return error('Make sure the new codes match and differ from the current one.');
+    const submit=form.querySelector('button');submit.disabled=true;
     try{
-      const entries=getBook().sessions.filter(s=>!s.deleted).map(s=>({...s,name:names[s.person]}));
-      const file=new Blob([JSON.stringify({version:1,timezone:'Asia/Colombo',sessions:entries},null,2)],{type:'application/json'});
-      const url=URL.createObjectURL(file),link=document.createElement('a');
-      link.href=url;link.download='study-grove-'+today()+'.json';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);closePanel();
-    }catch{error('Could not download your study log. Please check browser storage.')}
+      await A.reauthenticateWithCredential(auth.currentUser,A.EmailAuthProvider.credential(alias(person),prior));
+      await A.updatePassword(auth.currentUser,next);
+      closePanel();toast('Access code changed.');
+    }catch(err){error(authError(err))}finally{submit.disabled=false}
   };
 }
+function legacy(){
+  try{return JSON.parse(storage.get('study-grove.browser.v1')||'{}').sessions?.filter(s=>s.person===person&&!s.deleted&&/^[a-z0-9-]{20,48}$/i.test(s.id)&&!records.some(x=>x.id===s.id)&&!storage.get('imported.'+s.id))||[]}catch{return []}
+}
+function importLog(){
+  const old=legacy();
+  openPanel('import','Earlier entries','<div class="join"><p>Share '+old.length+' earlier session(s) for '+names[person]+' from this browser with the study circle? The original entries stay on this device.</p><button id="importNow" class="primary">Import sessions</button></div>');
+  $('#importNow').onclick=async e=>{
+    e.currentTarget.disabled=true;
+    loading=true;
+    try{
+      for(const row of old){
+        await request('room',{...row,action:'add'});
+        storage.set('imported.'+row.id,'1');
+      }
+      closePanel();profile();toast('Earlier sessions imported.');
+    }catch(e){error(e.message)}finally{loading=false}
+  };
+}
+function shareDialog(){
+  openPanel('export','Back up your study log','<div class="join"><p>Save a copy of your own shared sessions to this device.</p><button id="exportFile" class="primary">Download log</button></div>');
+  $('#exportFile').onclick=()=>{
+    const file=new Blob([JSON.stringify({name:names[person],timezone:'Asia/Colombo',sessions:records.filter(s=>s.person===person)},null,2)],{type:'application/json'});
+    const link=document.createElement('a');link.href=URL.createObjectURL(file);link.download='study-grove-'+today()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);closePanel();
+  };
+}
+function refresh(){
+  if(!ready||!hasAccess())return;
+  const t=now(),date=dayOf(t),reset=Date.parse(date)+86400000-19800000,totals=new Map();
+  for(const row of records){
+    if(row.day>date||row.day<dayOf(t-6*86400000))continue;
+    const k=row.day+row.person;
+    const total=totals.get(k)||{day:row.day,person:row.person,seconds:0,n:0};
+    total.n++;total.seconds+=row.seconds;totals.set(k,total);
+  }
+  const room=windowInfo&&windowInfo.opened>=reset-86400000?windowInfo:null;
+  const until=room?Math.min(room.opened+900000,reset):0;
+  const prev=data;
+  data={today:date,reset,study:[...totals.values()],until,opener:room?members.indexOf(room.uid):null,messages:room?posts.filter(m=>m.sent>=room.opened&&m.sent<until):[]};
+  if(!prev||prev.today!==date||JSON.stringify(prev.study)!==JSON.stringify(data.study))cards();
+  if(prev?.today!==date)chatPhase='';
+  tick();
+  if(current==='chat'&&JSON.stringify(prev?.messages)!==JSON.stringify(data.messages))renderMessages();
+}
+async function request(route,p){
+  if(!hasAccess()||!ready)throw Error('Sign in again to continue.');
+  if(!p){
+    const day=route.split('=')[1];
+    return {rows:records.filter(x=>x.day===day).sort((a,b)=>b.created-a.created)};
+  }
+  if(!connected)throw Error('Reconnect to the internet before saving.');
+  const {action,id,day,seconds,subject}=p,uid=members[person];
+  if(action==='open'){
+    if(day!==dayOf(now()))throw Error('Reopen chat for the new day.');
+    if(data.until)return;
+    try{await D.set(path('break'),{uid,opened:D.serverTimestamp()})}
+    catch{if(!data.until)throw Error('Could not open chat. Try again.')}
+    return;
+  }
+  if(!/^[a-z0-9-]{20,48}$/i.test(id))throw Error('Invalid entry.');
+  if(action==='send'){
+    if(data.until<=now()||day!==dayOf(now()))throw Error('Chat is closed for today.');
+    await D.set(path('posts/'+id),{body:p.body.trim(),uid,sent:D.serverTimestamp()});return;
+  }
+  const target=path('sessions/'+uid+'/'+id);
+  const old=records.find(x=>x.id===id&&x.person===person);
+  if(action==='delete')return D.remove(target);
+  if(action==='add'&&old)return;
+  if(action==='edit'&&!old)throw Error('The session is no longer available.');
+  if(!/^20\d\d-\d\d-\d\d$/.test(day)||day>dayOf(now())||!Number.isInteger(seconds)||seconds<1||seconds>86400||typeof subject!=='string'||subject.length>60)throw Error('Check your study date and duration.');
+  const total=records.reduce((sum,r)=>sum+(r.person===person&&r.id!==id&&r.day===day?r.seconds:0),seconds);
+  if(total>86400)throw Error('Your study total cannot exceed 24 hours for this day.');
+  return D.set(target,{day,seconds,subject:subject.trim(),created:old?.created??D.serverTimestamp()});
+}
+function status(){
+  $('#status').textContent=!connected?'Offline · reconnecting…':ready?'Shared with your circle':'Connecting…';
+}
+async function startRoom(user){
+  person=members.indexOf(user.uid);
+  if(person===-1){await A.signOut(auth);busy(false);msg.textContent='This account does not belong to the circle.';return}
+  if(live)return;live=true;
+  busy(true);enter.textContent='Opening study room…';
+  const waiting=new Set(['sessions','break','posts']);
+  const fail=()=>{msg.textContent='Could not access the study circle. Reload this page to retry.';if(ready)logout()};
+  const observe=(key,ref,consume)=>D.onValue(ref,s=>{
+    if(!hasAccess())return;
+    consume(s);waiting.delete(key);
+    if(!waiting.size&&!ready){
+      ready=true;profile();document.body.classList.remove('locked');login.reset();
+      if(legacy().length)toast('Earlier sessions are available in your profile menu.');
+    }
+    status();refresh();
+    if(current==='history'&&key==='sessions')readDay();
+  },fail);
+  D.onValue(D.ref(db,'.info/serverTimeOffset'),s=>{shift=Number(s.val())||0;refresh()});
+  D.onValue(D.ref(db,'.info/connected'),s=>{connected=s.val()===true;status()});
+  observe('sessions',path('sessions'),s=>{
+    records=[];s.forEach(owner=>{
+      const i=members.indexOf(owner.key);if(i<0)return;
+      owner.forEach(entry=>{records.push({...entry.val(),id:entry.key,person:i})});
+    });
+  });
+  observe('break',path('break'),s=>{windowInfo=s.val()});
+  observe('posts',D.query(path('posts'),D.orderByChild('sent'),D.limitToLast(250)),s=>{
+    posts=[];s.forEach(child=>{const item=child.val();posts.push({...item,id:child.key,person:members.indexOf(item.uid)})});
+  });
+  setTimeout(()=>{if(!ready)msg.textContent='Still connecting. Check your network, then refresh the page.'},12000);
+}
+async function boot(){
+  try{
+    const [app,authLib,databaseLib]=await Promise.all(['app','auth','database'].map(k=>import(sdkRoot+'firebase-'+k+'.js')));
+    A=authLib;D=databaseLib;
+    const project=app.initializeApp(config);
+    auth=A.initializeAuth(project,{persistence:A.browserSessionPersistence});
+    db=D.getDatabase(project);
+    await auth.authStateReady();
+    if(auth.currentUser)await startRoom(auth.currentUser);else busy(false);
+    A.onAuthStateChanged(auth,u=>{if(live&&!u){document.body.classList.add('locked');location.reload()}});
+    setInterval(()=>{if(ready){if(data?.today!==dayOf(now()))refresh();else tick()}},500);
+  }catch{msg.textContent='Unable to connect to Firebase. Refresh to retry.';enter.textContent='Retry';enter.disabled=false;login.onsubmit=e=>e.preventDefault();enter.onclick=()=>location.reload()}
+}
+boot();
 </script>
 </body></html>
